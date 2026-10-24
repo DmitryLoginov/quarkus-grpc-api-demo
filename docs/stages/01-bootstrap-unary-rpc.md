@@ -32,7 +32,7 @@ Quarkus также генерирует Mutiny-типы. Сам факт ген�
 - сохрани координаты `dev.ldv:quarkus-grpc-api-demo:1.0-SNAPSHOT` и Java 21;
 - импортируй `io.quarkus.platform:quarkus-bom:3.40.1.1` через `dependencyManagement`;
 - добавь `io.quarkus:quarkus-grpc`;
-- добавь `io.quarkus:quarkus-junit5` со scope `test`;
+- добавь `io.quarkus:quarkus-junit` со scope `test`;
 - настрой `io.quarkus.platform:quarkus-maven-plugin` той же версии с `extensions=true` и goals `build`, `generate-code`, `generate-code-tests`;
 - настрой современную версию Maven Surefire, совместимую с JUnit 5.
 
