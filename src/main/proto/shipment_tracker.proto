@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package shipment.v1;
+
+// separate generated .java files for each element
+option java_multiple_files = true;
+// package name for generated .java files
+option java_package = "dev.ldv.shipment.grpc";
+// wrapper .java filename
+option java_outer_classname = "ShipmentProto";
+
+enum ShipmentStatus {
+  SHIPMENT_STATUS_UNSPECIFIED = 0;
+  CREATED = 1;
+  IN_TRANSIT = 2;
+  DELIVERED = 3;
+}
+
+message CreateShipmentRequest {
+  string shipment_id = 1;
+  string destination = 2;
+}
+
+message Shipment {
+  string shipment_id = 1;
+  string destination = 2;
+  ShipmentStatus status = 3;
+}
+
+service ShipmentTracker {
+  rpc CreateShipment(CreateShipmentRequest)
+      returns (Shipment);
+}
