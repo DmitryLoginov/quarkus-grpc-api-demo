@@ -9,6 +9,15 @@ option java_package = "dev.ldv.shipment.grpc";
 // wrapper .java filename
 option java_outer_classname = "ShipmentProto";
 
+service ShipmentTracker {
+  rpc CreateShipment(CreateShipmentRequest)
+      returns (Shipment);
+  rpc GetShipment(GetShipmentRequest)
+      returns (Shipment);
+  rpc UpdateShipmentStatus(UpdateShipmentStatusRequest)
+      returns (Shipment);
+}
+
 enum ShipmentStatus {
   SHIPMENT_STATUS_UNSPECIFIED = 0;
   CREATED = 1;
@@ -27,7 +36,11 @@ message Shipment {
   ShipmentStatus status = 3;
 }
 
-service ShipmentTracker {
-  rpc CreateShipment(CreateShipmentRequest)
-      returns (Shipment);
+message GetShipmentRequest {
+  string shipment_id = 1;
+}
+
+message UpdateShipmentStatusRequest {
+  string shipment_id = 1;
+  ShipmentStatus new_status = 2;
 }

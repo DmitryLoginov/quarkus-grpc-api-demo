@@ -1,17 +1,14 @@
 package dev.ldv.shipment;
 
-import dev.ldv.shipment.grpc.CreateShipmentRequest;
-import dev.ldv.shipment.grpc.Shipment;
-import dev.ldv.shipment.grpc.ShipmentStatus;
-import dev.ldv.shipment.grpc.ShipmentTrackerGrpc;
+import dev.ldv.shipment.grpc.*;
 import io.grpc.Channel;
 import io.quarkus.grpc.GrpcClient;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,11 +19,24 @@ class ShipmentTrackerServiceTest {
     @GrpcClient("shipment-tracker")
     Channel channel;
 
+    @Inject
+    ShipmentRepository shipmentRepository;
+
     ShipmentTrackerGrpc.ShipmentTrackerBlockingStub stub;
 
     @PostConstruct
     public void postConstruct() {
         stub = ShipmentTrackerGrpc.newBlockingStub(channel);
+    }
+
+    @BeforeEach
+    void setUp() {
+        shipmentRepository.removeAll();
+    }
+
+    @AfterEach
+    void tearDown() {
+        shipmentRepository.removeAll();
     }
 
     @Test
@@ -41,5 +51,48 @@ class ShipmentTrackerServiceTest {
         assertEquals(request.getShipmentId(), createdShipment.getShipmentId());
         assertEquals(request.getDestination(), createdShipment.getDestination());
         assertEquals(ShipmentStatus.CREATED, createdShipment.getStatus());
+    }
+
+    @Test
+    void getShipmentReturnsPreviouslyCreatedShipment() {
+        CreateShipmentRequest request = CreateShipmentRequest.newBuilder()
+                .setShipmentId("SHP-001")
+                .setDestination("Moscow")
+                .build();
+
+        Shipment createdShipment = stub.createShipment(request);
+
+        GetShipmentRequest getShipmentRequest = GetShipmentRequest.newBuilder()
+                .setShipmentId(request.getShipmentId())
+                .build();
+
+        Shipment getShipmentResponse = stub.getShipment(getShipmentRequest);
+
+        assertEquals(createdShipment.getShipmentId(), getShipmentResponse.getShipmentId());
+        assertEquals(createdShipment.getDestination(), getShipmentResponse.getDestination());
+        assertEquals(createdShipment.getStatus(), getShipmentResponse.getStatus());
+    }
+
+    @Test
+    void shouldSaveShipmentWithTrailingWhitespaces() {
+        CreateShipmentRequest request = CreateShipmentRequest.newBuilder()
+                .setShipmentId(" SHP-001 ")
+                .setDestination(" Moscow ")
+                .build();
+
+        Shipment createdShipment = stub.createShipment(request);
+
+        assertEquals(request.getShipmentId(), createdShipment.getShipmentId());
+        assertEquals(request.getDestination(), createdShipment.getDestination());
+
+        GetShipmentRequest getShipmentRequest = GetShipmentRequest.newBuilder()
+                .setShipmentId(request.getShipmentId())
+                .build();
+
+        Shipment getShipmentResponse = stub.getShipment(getShipmentRequest);
+
+        assertEquals(createdShipment.getShipmentId(), getShipmentResponse.getShipmentId());
+        assertEquals(createdShipment.getDestination(), getShipmentResponse.getDestination());
+        assertEquals(createdShipment.getStatus(), getShipmentResponse.getStatus());
     }
 }

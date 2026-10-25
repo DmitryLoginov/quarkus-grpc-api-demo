@@ -1,12 +1,14 @@
 package dev.ldv.shipment;
 
-import dev.ldv.shipment.grpc.CreateShipmentRequest;
-import dev.ldv.shipment.grpc.Shipment;
-import dev.ldv.shipment.grpc.ShipmentStatus;
-import dev.ldv.shipment.grpc.ShipmentTrackerGrpc;
+import dev.ldv.shipment.error.ErrorCode;
+import dev.ldv.shipment.error.ShipmentErrorMessages;
+import dev.ldv.shipment.error.ShipmentException;
+import dev.ldv.shipment.grpc.*;
 import io.grpc.stub.StreamObserver;
 import io.quarkus.grpc.GrpcService;
 import io.quarkus.logging.Log;
+
+import java.util.Optional;
 
 @GrpcService
 public class ShipmentTrackerService extends ShipmentTrackerGrpc.ShipmentTrackerImplBase {
@@ -21,14 +23,80 @@ public class ShipmentTrackerService extends ShipmentTrackerGrpc.ShipmentTrackerI
     public void createShipment(CreateShipmentRequest request, StreamObserver<Shipment> responseObserver) {
         Log.infof("Received CreateShipmentRequest: %s", request);
 
+        if (request.getShipmentId().trim().isEmpty()) {
+            throw new ShipmentException(ErrorCode.EMPTY_SHIPMENT_ID, ShipmentErrorMessages.EMPTY_SHIPMENT_ID);
+        }
+
+        if (request.getDestination().trim().isEmpty()) {
+            throw new ShipmentException(ErrorCode.EMPTY_DESTINATION, ShipmentErrorMessages.EMPTY_DESTINATION);
+        }
+
         Shipment newShipment = Shipment.newBuilder()
                 .setShipmentId(request.getShipmentId())
                 .setDestination(request.getDestination())
                 .setStatus(ShipmentStatus.CREATED)
                 .build();
 
-        shipmentRepository.save(newShipment);
+        if (shipmentRepository.save(newShipment) != null) {
+            throw new ShipmentException(ErrorCode.SHIPMENT_ALREADY_EXISTS,
+                    ShipmentErrorMessages.SHIPMENT_ALREADY_EXISTS.formatted(request.getShipmentId()));
+        }
+
         responseObserver.onNext(newShipment);
+        responseObserver.onCompleted();
+    }
+
+    @Override
+    public void getShipment(GetShipmentRequest request, StreamObserver<Shipment> responseObserver) {
+        Log.infof("Received GetShipmentRequest: %s", request);
+
+        if (request.getShipmentId().trim().isEmpty()) {
+            throw new ShipmentException(ErrorCode.EMPTY_SHIPMENT_ID, ShipmentErrorMessages.EMPTY_SHIPMENT_ID);
+        }
+
+        Optional<Shipment> shipment = shipmentRepository.findById(request.getShipmentId());
+
+        if (shipment.isEmpty()) {
+            throw new ShipmentException(ErrorCode.SHIPMENT_NOT_FOUND,
+                    ShipmentErrorMessages.SHIPMENT_NOT_FOUND.formatted(request.getShipmentId()));
+        }
+
+        responseObserver.onNext(shipment.get());
+        responseObserver.onCompleted();
+    }
+
+    @Override
+    public void updateShipmentStatus(UpdateShipmentStatusRequest request, StreamObserver<Shipment> responseObserver) {
+        Log.infof("Received UpdateShipmentStatusRequest: %s", request);
+
+        if (request.getNewStatus() == ShipmentStatus.SHIPMENT_STATUS_UNSPECIFIED
+                || request.getNewStatus() == ShipmentStatus.UNRECOGNIZED) {
+            throw new ShipmentException(ErrorCode.UNSPECIFIED_STATUS, ShipmentErrorMessages.NEW_STATUS_NOT_SPECIFIED);
+        }
+
+        if (request.getShipmentId().trim().isEmpty()) {
+            throw new ShipmentException(ErrorCode.EMPTY_SHIPMENT_ID, ShipmentErrorMessages.EMPTY_SHIPMENT_ID);
+        }
+
+        Shipment updatedShipment = shipmentRepository.update(request.getShipmentId(), persistentShipment -> {
+            Log.debugf("Validating transition...");
+            ShipmentStateValidator.validateTransition(persistentShipment, request.getNewStatus());
+
+            return Shipment.newBuilder()
+                    .setShipmentId(persistentShipment.getShipmentId())
+                    .setDestination(persistentShipment.getDestination())
+                    .setStatus(request.getNewStatus())
+                    .build();
+        });
+
+        if (updatedShipment == null) {
+            throw new ShipmentException(ErrorCode.SHIPMENT_NOT_FOUND,
+                    ShipmentErrorMessages.SHIPMENT_NOT_FOUND.formatted(request.getShipmentId()));
+        }
+
+        Log.debugf("Updated shipment: %s", updatedShipment);
+
+        responseObserver.onNext(updatedShipment);
         responseObserver.onCompleted();
     }
 }

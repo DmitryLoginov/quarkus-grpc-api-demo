@@ -1,0 +1,10 @@
+package dev.ldv.shipment.error;
+
+public enum ErrorCode {
+    EMPTY_SHIPMENT_ID,
+    EMPTY_DESTINATION,
+    UNSPECIFIED_STATUS,
+    SHIPMENT_NOT_FOUND,
+    SHIPMENT_ALREADY_EXISTS,
+    INVALID_STATUS_TRANSITION
+}
