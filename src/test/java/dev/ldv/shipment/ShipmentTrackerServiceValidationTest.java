@@ -2,9 +2,12 @@ package dev.ldv.shipment;
 
 import dev.ldv.shipment.error.ShipmentErrorMessages;
 import dev.ldv.shipment.grpc.*;
+import dev.ldv.shipment.grpcmeta.GrpcMetadata;
 import io.grpc.Channel;
+import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import io.grpc.stub.MetadataUtils;
 import io.quarkus.grpc.GrpcClient;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.annotation.PostConstruct;
@@ -16,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,7 +41,22 @@ class ShipmentTrackerServiceValidationTest {
 
     @PostConstruct
     public void postConstruct() {
-        stub = ShipmentTrackerGrpc.newBlockingStub(channel);
+        Metadata requestHeaders = new Metadata();
+        AtomicReference<Metadata> responseHeaders = new AtomicReference<>();
+        AtomicReference<Metadata> responseTrailers = new AtomicReference<>();
+
+        requestHeaders.put(
+                GrpcMetadata.CORRELATION_ID_HEADER,
+                "valid-header"
+        );
+
+        stub = ShipmentTrackerGrpc.newBlockingStub(channel).withInterceptors(
+                MetadataUtils.newAttachHeadersInterceptor(requestHeaders),
+                MetadataUtils.newCaptureMetadataInterceptor(
+                        responseHeaders,
+                        responseTrailers
+                )
+        );
     }
 
     @BeforeEach

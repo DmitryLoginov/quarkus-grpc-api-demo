@@ -4,13 +4,17 @@ import dev.ldv.shipment.error.ErrorCode;
 import dev.ldv.shipment.error.ShipmentErrorMessages;
 import dev.ldv.shipment.error.ShipmentException;
 import dev.ldv.shipment.grpc.*;
+import dev.ldv.shipment.grpcmeta.CorrelationIdServerInterceptor;
+import dev.ldv.shipment.grpcmeta.GrpcMetadata;
 import io.grpc.stub.StreamObserver;
 import io.quarkus.grpc.GrpcService;
+import io.quarkus.grpc.RegisterInterceptor;
 import io.quarkus.logging.Log;
 
 import java.util.Optional;
 
 @GrpcService
+@RegisterInterceptor(CorrelationIdServerInterceptor.class)
 public class ShipmentTrackerService extends ShipmentTrackerGrpc.ShipmentTrackerImplBase {
 
     private final ShipmentRepository shipmentRepository;
@@ -22,6 +26,9 @@ public class ShipmentTrackerService extends ShipmentTrackerGrpc.ShipmentTrackerI
     @Override
     public void createShipment(CreateShipmentRequest request, StreamObserver<Shipment> responseObserver) {
         Log.infof("Received CreateShipmentRequest: %s", request);
+
+        String correlationId = GrpcMetadata.CORRELATION_ID_CONTEXT.get();
+        Log.infof("correlationId: %s", correlationId);
 
         if (request.getShipmentId().trim().isEmpty()) {
             throw new ShipmentException(ErrorCode.EMPTY_SHIPMENT_ID, ShipmentErrorMessages.EMPTY_SHIPMENT_ID);
@@ -50,6 +57,9 @@ public class ShipmentTrackerService extends ShipmentTrackerGrpc.ShipmentTrackerI
     public void getShipment(GetShipmentRequest request, StreamObserver<Shipment> responseObserver) {
         Log.infof("Received GetShipmentRequest: %s", request);
 
+        String correlationId = GrpcMetadata.CORRELATION_ID_CONTEXT.get();
+        Log.infof("correlationId: %s", correlationId);
+
         if (request.getShipmentId().trim().isEmpty()) {
             throw new ShipmentException(ErrorCode.EMPTY_SHIPMENT_ID, ShipmentErrorMessages.EMPTY_SHIPMENT_ID);
         }
@@ -68,6 +78,9 @@ public class ShipmentTrackerService extends ShipmentTrackerGrpc.ShipmentTrackerI
     @Override
     public void updateShipmentStatus(UpdateShipmentStatusRequest request, StreamObserver<Shipment> responseObserver) {
         Log.infof("Received UpdateShipmentStatusRequest: %s", request);
+
+        String correlationId = GrpcMetadata.CORRELATION_ID_CONTEXT.get();
+        Log.infof("correlationId: %s", correlationId);
 
         if (request.getNewStatus() == ShipmentStatus.SHIPMENT_STATUS_UNSPECIFIED
                 || request.getNewStatus() == ShipmentStatus.UNRECOGNIZED) {
