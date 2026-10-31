@@ -7,9 +7,8 @@ import io.grpc.StatusRuntimeException;
 import io.quarkus.grpc.ExceptionHandler;
 import io.quarkus.grpc.ExceptionHandlerProvider;
 import io.quarkus.logging.Log;
-import jakarta.enterprise.context.ApplicationScoped;
 
-@ApplicationScoped
+@Deprecated
 public class ShipmentTrackerExceptionHandlerProvider implements ExceptionHandlerProvider {
 
     @Override

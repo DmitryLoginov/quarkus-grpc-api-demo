@@ -12,6 +12,12 @@ public class CorrelationIdServerInterceptor implements ServerInterceptor {
     private static final Pattern CORRELATION_ID_PATTERN =
             Pattern.compile("[A-Za-z0-9._-]+");
 
+    private final GrpcErrorMapper grpcErrorMapper;
+
+    public CorrelationIdServerInterceptor(GrpcErrorMapper grpcErrorMapper) {
+        this.grpcErrorMapper = grpcErrorMapper;
+    }
+
     @Override
     public <ReqT, RespT> ServerCall.Listener<ReqT> interceptCall(ServerCall<ReqT, RespT> call,
                                                                  Metadata headers,
@@ -20,12 +26,14 @@ public class CorrelationIdServerInterceptor implements ServerInterceptor {
 
         if (correlationId == null) {
             Log.warn("Correlation id header not found");
-            return reject(call, "x-correlation-id header is required");
+            return reject(call,
+                    grpcErrorMapper.getForInvalidOrMissingRequestHeaders("x-correlation-id header is required"));
         }
 
         if (!isValid(correlationId)) {
             Log.warn("Correlation id header is invalid");
-            return reject(call, "x-correlation-id header is invalid");
+            return reject(call,
+                    grpcErrorMapper.getForInvalidOrMissingRequestHeaders("x-correlation-id header is invalid"));
         }
 
         ServerCall<ReqT, RespT> responseHeaderCall =
@@ -37,7 +45,8 @@ public class CorrelationIdServerInterceptor implements ServerInterceptor {
                     }
                 };
 
-        Context callContext = Context.current().withValue(GrpcMetadata.CORRELATION_ID_CONTEXT, correlationId);
+        Context callContext = Context.current()
+                .withValue(GrpcMetadata.CORRELATION_ID_CONTEXT, correlationId);
 
         return Contexts.interceptCall(
                 callContext,
@@ -54,10 +63,10 @@ public class CorrelationIdServerInterceptor implements ServerInterceptor {
     }
 
     private <ReqT, RespT> ServerCall.Listener<ReqT> reject(ServerCall<ReqT, RespT> call,
-                                                           String description) {
+                                                           StatusRuntimeException statusRuntimeException) {
         call.close(
-                Status.INVALID_ARGUMENT.withDescription(description),
-                new Metadata()
+                statusRuntimeException.getStatus(),
+                statusRuntimeException.getTrailers()
         );
 
         return new ServerCall.Listener<>() {
