@@ -51,31 +51,31 @@
 - Produces: `ShipmentRepository` with thread-safe save/clear behavior used by later tasks.
 - Produces: injectable `Channel` named `shipment-tracker`, из которого создаётся `ShipmentTrackerBlockingStub`.
 
-- [ ] **Step 1: Write the failing integration test**
+- [x] **Step 1: Write the failing integration test**
 
 Add `createShipmentReturnsCreatedShipment`: request `SHP-001`/`Moscow`; assert id, destination and `CREATED` from the blocking stub.
 
-- [ ] **Step 2: Run the test and verify the missing Quarkus/protobuf types make it fail**
+- [x] **Step 2: Run the test and verify the missing Quarkus/protobuf types make it fail**
 
 Run: `mvn test -Dtest=ShipmentTrackerServiceTest`
 
 Expected: FAIL before the contract and service exist.
 
-- [ ] **Step 3: Configure Quarkus 3.40.1.1 and define the exact Stage 1 protobuf contract**
+- [x] **Step 3: Configure Quarkus 3.40.1.1 and define the exact Stage 1 protobuf contract**
 
 Follow the messages, field numbers, enum values, unary service signature and exact separate-server/client port properties in the stage specification; generate code with the Quarkus Maven plugin.
 
-- [ ] **Step 4: Implement repository and `ShipmentTrackerService#createShipment`**
+- [x] **Step 4: Implement repository and `ShipmentTrackerService#createShipment`**
 
 Extend `ShipmentTrackerImplBase`; emit one `Shipment(CREATED)` and complete the observer.
 
-- [ ] **Step 5: Run verification**
+- [x] **Step 5: Run verification**
 
 Run: `mvn test`
 
 Expected: BUILD SUCCESS and the integration test passes via blocking stub.
 
-- [ ] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 1 review**
+- [x] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 1 review**
 
 Commit only the implementation changes you made; include test output in the review request.
 
@@ -97,31 +97,31 @@ Commit only the implementation changes you made; include test output in the revi
 - Produces: unary `GetShipment` and `UpdateShipmentStatus`.
 - Produces: exact status/description mapping from the Stage 2 table.
 
-- [ ] **Step 1: Add failing happy-path and status-code tests**
+- [x] **Step 1: Add failing happy-path and status-code tests**
 
 Cover create/get, legal transition chain, blank fields, missing shipment, duplicate id, invalid enum and illegal transitions. Add concurrent duplicate-create and same-transition update tests; assert only one success in each pair.
 
-- [ ] **Step 2: Run the focused tests and confirm new RPC/behavior failures**
+- [x] **Step 2: Run the focused tests and confirm new RPC/behavior failures**
 
 Run: `mvn test -Dtest=ShipmentTrackerServiceTest`
 
 Expected: FAIL for absent generated methods and/or missing status mapping.
 
-- [ ] **Step 3: Extend `.proto`, repository and domain behavior**
+- [x] **Step 3: Extend `.proto`, repository and domain behavior**
 
 Use the exact RPC names, request fields and transition graph in the stage specification. Make create uniqueness atomic and failed updates non-mutating.
 
-- [ ] **Step 4: Map domain failures to exact grpc-java `Status` values**
+- [x] **Step 4: Map domain failures to exact grpc-java `Status` values**
 
 Return one `onError` for failure; retain one `onNext` plus `onCompleted` for success. Do not add custom trailers yet.
 
-- [ ] **Step 5: Run verification**
+- [x] **Step 5: Run verification**
 
 Run: `mvn test`
 
 Expected: all Stage 1–2 tests pass, including a valid RPC after an error.
 
-- [ ] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 2 review**
+- [x] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 2 review**
 
 Include the domain error → status table and test output in the review request.
 
@@ -142,31 +142,31 @@ Include the domain error → status table and test output in the review request.
 - Produces: required ASCII header `x-correlation-id` and a `Context.Key<String>`.
 - Produces: success response header echoing the request value.
 
-- [ ] **Step 1: Add failing metadata tests**
+- [x] **Step 1: Add failing metadata tests**
 
 Assert echo for `corr-create-001`, rejection of missing/blank/overlong/invalid values, repository non-mutation and isolation of two different ids.
 
-- [ ] **Step 2: Run the focused tests and verify headers are absent/unvalidated**
+- [x] **Step 2: Run the focused tests and verify headers are absent/unvalidated**
 
 Run: `mvn test -Dtest=ShipmentTrackerServiceTest`
 
 Expected: FAIL on header assertions.
 
-- [ ] **Step 3: Define shared keys and implement `CorrelationIdServerInterceptor`**
+- [x] **Step 3: Define shared keys and implement `CorrelationIdServerInterceptor`**
 
 Use `Contexts.interceptCall`, a forwarding server call and the exact validation rules/descriptions in the stage specification.
 
-- [ ] **Step 4: Attach/capture metadata through client interceptors in all integration tests**
+- [x] **Step 4: Attach/capture metadata through client interceptors in all integration tests**
 
 Use `MetadataUtils`; update older tests to send a valid header while retaining their original assertions.
 
-- [ ] **Step 5: Run verification**
+- [x] **Step 5: Run verification**
 
 Run: `mvn test`
 
 Expected: all Stage 1–3 tests pass with no context leakage.
 
-- [ ] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 3 review**
+- [x] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 3 review**
 
 Explain the request header → `Context` → response header lifecycle.
 
@@ -191,31 +191,31 @@ Explain the request header → `Context` → response header lifecycle.
 - Produces: `x-error-code` and per-call UUID `x-error-id` on every application error.
 - Produces: safe `INTERNAL/Internal server error/INTERNAL_ERROR` fallback.
 
-- [ ] **Step 1: Add failing trailer tests for every error class**
+- [x] **Step 1: Add failing trailer tests for every error class**
 
 Assert exact error-code table, parse every error id with `UUID.fromString`, compare ids from two failures, and assert success has neither error key.
 
-- [ ] **Step 2: Add a failing unit test for unknown exception sanitization**
+- [x] **Step 2: Add a failing unit test for unknown exception sanitization**
 
 Input `RuntimeException("database password: secret")`; assert `INTERNAL`, `Internal server error`, `INTERNAL_ERROR`, valid UUID and absence of the secret. Add an `@QuarkusTest` with a mocked repository to prove the same contract through a real blocking-stub RPC.
 
-- [ ] **Step 3: Run focused tests and verify they fail on absent trailers/mapper**
+- [x] **Step 3: Run focused tests and verify they fail on absent trailers/mapper**
 
 Run: `mvn test -Dtest=ShipmentTrackerServiceTest,GrpcErrorMapperTest,UnexpectedServerErrorTest`
 
 Expected: FAIL before the centralized mapper exists.
 
-- [ ] **Step 4: Implement per-call trailers and central error mapping**
+- [x] **Step 4: Implement per-call trailers and central error mapping**
 
 Use fresh `Metadata` per error and mandatory `GrpcCallExecutor` boundaries around every service operation; reuse the same contract for service errors and correlation interceptor errors. Preserve all previous statuses/descriptions.
 
-- [ ] **Step 5: Run verification**
+- [x] **Step 5: Run verification**
 
 Run: `mvn test`
 
 Expected: all tests pass; success responses have correlation headers and no custom error trailers.
 
-- [ ] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 4 review**
+- [x] **Step 6: Пользователь создаёт implementation commit и запрашивает Stage 4 review**
 
 Include the final domain error → status → description → error-code table.
 
@@ -234,21 +234,21 @@ Include the final domain error → status → description → error-code table.
 - Consumes: injected `Channel`, created from it `ShipmentTrackerBlockingStub`, `GrpcMetadata` keys and all three unary RPCs.
 - Produces: exact three public client methods and `Success`/`Failure` records specified in Stage 5.
 
-- [ ] **Step 1: Add failing component tests**
+- [x] **Step 1: Add failing component tests**
 
 Cover successful create/get/update, not found, duplicate, invalid transition, invalid correlation id, valid UUIDs, recovery after failure and per-call isolation.
 
-- [ ] **Step 2: Run focused tests and verify the client API is absent**
+- [x] **Step 2: Run focused tests and verify the client API is absent**
 
 Run: `mvn test -Dtest=ShipmentTrackerClientTest`
 
 Expected: FAIL before client types exist.
 
-- [ ] **Step 3: Implement `ShipmentClientResult` and `ShipmentTrackerClient`**
+- [x] **Step 3: Implement `ShipmentClientResult` and `ShipmentTrackerClient`**
 
 Create fresh metadata and a derived stub per call. Catch `StatusRuntimeException` and copy status, description and optional trailer values without client-side validation or retry.
 
-- [ ] **Step 4: Run focused and full verification**
+- [x] **Step 4: Run focused and full verification**
 
 Run: `mvn test -Dtest=ShipmentTrackerClientTest`
 
@@ -258,7 +258,7 @@ Run: `mvn test`
 
 Expected: all transport-level and adapter-level tests pass.
 
-- [ ] **Step 5: Check global constraints**
+- [x] **Step 5: Check global constraints**
 
 Run: `rg "io\.smallrye\.mutiny|MutinyShipmentTrackerGrpc" src`
 
@@ -266,6 +266,6 @@ Run: `rg "rpc\s+\w+\s*\(\s*stream|returns\s*\(\s*stream" src/main/proto`
 
 Expected: both searches have no matches.
 
-- [ ] **Step 6: Пользователь создаёт implementation commit и запрашивает final review**
+- [x] **Step 6: Пользователь создаёт implementation commit и запрашивает final review**
 
 Request review against Stage 5 and the global criteria in the design document.
